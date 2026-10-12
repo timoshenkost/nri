@@ -17,6 +17,10 @@
       </button>
     `).join('')}
 
+    <button class="level-btn" id="level-btn" type="button"
+            title="Уровень персонажа — нажмите, чтобы изменить"
+            aria-label="Уровень персонажа"></button>
+
     <div class="hp-container">
       <button class="hp-temp" id="hp-temp" type="button" hidden
               title="Временные хиты — тратятся первыми"
@@ -212,6 +216,39 @@
     content.querySelectorAll('iframe').forEach(frame => {
       if (frame.contentWindow) {
         frame.contentWindow.postMessage({ type: 'long-rest-apply' }, '*');
+      }
+    });
+  });
+
+  /* --- Уровень ------------------------------------------------------
+     От уровня зависят ячейки заклинаний, а их каждая вкладка считает при
+     загрузке. Поэтому после смены уровня открытые вкладки просто
+     перезагружаются: всё нужное лежит в хранилище, ничего не теряется. */
+
+  const levelBtn = document.getElementById('level-btn');
+  let level = Level.get();
+
+  function updateLevelUI() {
+    levelBtn.innerHTML = `<span class="level-num">${level}</span><span class="level-label">ур.</span>`;
+  }
+
+  levelBtn.addEventListener('click', () => {
+    Modal.prompt({
+      title: 'Уровень персонажа',
+      text: CHARACTER.caster
+        ? `От ${Level.MIN} до ${Level.MAX}. Ячейки заклинаний пересчитаются сами.`
+        : `От ${Level.MIN} до ${Level.MAX}.`,
+      value: level,
+      onConfirm: value => {
+        const next = Level.clamp(value);
+        if (next === null || next === level) return;
+        level = next;
+        Level.set(level);
+        updateLevelUI();
+        content.querySelectorAll('iframe').forEach(frame => {
+          if (frame.src) frame.src = frame.src;
+        });
+        showNotice(`Уровень ${level}`);
       }
     });
   });
@@ -433,6 +470,7 @@
   /* --- Старт ------------------------------------------------------- */
 
   updateHPUI();
+  updateLevelUI();
 
   const savedTab = Store.get('active_tab', CHARACTER.tabs[0].id);
   openTab(document.getElementById(savedTab) ? savedTab : CHARACTER.tabs[0].id);

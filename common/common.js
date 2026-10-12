@@ -59,9 +59,88 @@ const Store = {
   }
 };
 
+/* ------------------------------------------------------------------ *
+ * Уровень персонажа и ячейки заклинаний.
+ *
+ * В character.js записаны только уровень по умолчанию (level) и тип
+ * заклинателя (caster). Игрок меняет уровень кнопкой в шапке, значение
+ * живёт в хранилище, а ячейки и предельный круг книги считаются отсюда
+ * по таблице 2024 года — руками их больше не правят.
+ *
+ *   caster: 'full' — бард, друид, жрец, чародей, волшебник;
+ *   caster: 'half' — артефактор: таблица полного заклинателя на половине
+ *                    уровня с округлением вверх (у него ячейки с 1 уровня).
+ *
+ * Скрипт выполняется в каждой странице сразу после character.js, поэтому
+ * CHARACTER.slots и CHARACTER.maxSpellLevel везде уже готовые.
+ * ------------------------------------------------------------------ */
+const Level = (() => {
+  const KEY = 'char_level';
+  const MIN = 1;
+  const MAX = 20;
+
+  // Ячейки полного заклинателя: строка — уровень, столбцы — круги 1…9.
+  const FULL_CASTER = [
+    null,
+    [2],
+    [3],
+    [4, 2],
+    [4, 3],
+    [4, 3, 2],
+    [4, 3, 3],
+    [4, 3, 3, 1],
+    [4, 3, 3, 2],
+    [4, 3, 3, 3, 1],
+    [4, 3, 3, 3, 2],
+    [4, 3, 3, 3, 2, 1],
+    [4, 3, 3, 3, 2, 1],
+    [4, 3, 3, 3, 2, 1, 1],
+    [4, 3, 3, 3, 2, 1, 1],
+    [4, 3, 3, 3, 2, 1, 1, 1],
+    [4, 3, 3, 3, 2, 1, 1, 1],
+    [4, 3, 3, 3, 2, 1, 1, 1, 1],
+    [4, 3, 3, 3, 3, 1, 1, 1, 1],
+    [4, 3, 3, 3, 3, 2, 1, 1, 1],
+    [4, 3, 3, 3, 3, 2, 2, 1, 1],
+  ];
+
+  function clamp(value) {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) ? Math.min(MAX, Math.max(MIN, n)) : null;
+  }
+
+  function slotsFor(caster, level) {
+    const row = caster === 'half' ? Math.ceil(level / 2) : level;
+    const slots = {};
+    (FULL_CASTER[row] || []).forEach((max, i) => {
+      slots[i + 1] = { name: `${i + 1} круг`, max };
+    });
+    return slots;
+  }
+
+  const fallback = clamp(CHARACTER.level) || MIN;
+  const current = clamp(Store.get(KEY, fallback)) || fallback;
+
+  if (CHARACTER.caster) {
+    CHARACTER.slots = slotsFor(CHARACTER.caster, current);
+    CHARACTER.maxSpellLevel = Object.keys(CHARACTER.slots).length;
+  }
+
+  return {
+    MIN,
+    MAX,
+    clamp,
+    get: () => current,
+    /* Новое значение увидят страницы, загруженные после записи: оболочка
+       сама перезагружает открытые вкладки. */
+    set: value => Store.set(KEY, clamp(value)),
+  };
+})();
+
 /* Ключи, из которых состоит сохранение. Общие для всех листов плюс те,
    что персонаж объявил сам в character.js. */
 const SAVE_KEYS = [
+  'char_level',
   'my_hp',
   'my_max_hp',
   'my_temp_hp',
@@ -338,6 +417,8 @@ function groupRuns(sorted, keyFn) {
  *
  * Максимум ВСЕГДА берётся из описания (defs), из сохранения читается
  * только остаток: правка character.js видна сразу, без чистки браузера.
+ * Если максимум вырос (новый уровень), прибавка сразу доступна — как
+ * свежая ячейка, а не как потраченная.
  * ------------------------------------------------------------------ */
 const Resources = {
   merge(defs, saved) {
@@ -345,7 +426,9 @@ const Resources = {
     Object.keys(defs).forEach(key => {
       const max = Number(defs[key].max) || 0;
       const stored = saved && saved[key];
-      const current = stored && Number.isFinite(Number(stored.current)) ? Number(stored.current) : max;
+      let current = stored && Number.isFinite(Number(stored.current)) ? Number(stored.current) : max;
+      const oldMax = stored ? Number(stored.max) : NaN;
+      if (Number.isFinite(oldMax) && max > oldMax) current += max - oldMax;
       merged[key] = { max, current: Math.max(0, Math.min(current, max)) };
     });
     return merged;

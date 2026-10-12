@@ -152,6 +152,29 @@ nav {
 
 .hp-temp:active { transform: translateY(1px); }
 
+/* Уровень: число крупно, подпись мелко — как у хитов, это тоже
+   кнопка, а не просто надпись. */
+.level-btn {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-weight: bold;
+  padding: 12px 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: 0.2s;
+}
+
+.level-btn:hover { color: var(--accent-light); background: var(--accent-soft); }
+.level-btn:focus-visible { outline: 2px solid var(--accent-light); outline-offset: -3px; }
+.level-num { font-size: 1rem; }
+.level-label { font-size: 0.7rem; color: var(--muted); }
+
 .data-btn {
   background: transparent;
   border: none;
@@ -286,6 +309,9 @@ iframe.active { display: block; }
   .hp-display-wrapper { min-width: 45px; font-size: 0.9rem; }
   .hp-temp { font-size: 0.7rem; padding: 1px 6px; margin-right: 2px; }
   .data-btn { padding: 10px 6px; font-size: 0.85rem; }
+  .level-btn { padding: 10px 6px; }
+  .level-num { font-size: 0.9rem; }
+  .level-label { display: none; }
   .coin-name { letter-spacing: 0; }
   .coin-count { min-width: 46px; }
 }
