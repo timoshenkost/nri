@@ -108,6 +108,12 @@
 
         /* Ресурсы: строка-галочка «это уже есть». Отмеченное гасим и
            зачёркиваем — в списке сразу видно, чего ещё не хватает. */
+        .res-total {
+            display: flex; justify-content: space-between; gap: 8px;
+            margin-top: 6px; padding-top: 7px; border-top: 1px solid #ffffff20;
+            font-size: .85rem;
+        }
+        .res-total strong { color: var(--gold); white-space: nowrap; }
         .res-list { display: flex; flex-direction: column; gap: 2px; }
         .res-row {
             display: flex; align-items: flex-start; gap: 8px;
@@ -239,6 +245,14 @@
     let resourceData = Store.get(RESOURCE_KEY, {});
     if (!resourceData || typeof resourceData !== 'object') resourceData = {};
 
+    // Учитываем только цену порции в скобках, без цен закупки в пояснениях.
+    function resourceTotal(lines) {
+        return lines.reduce((sum, line) => {
+            const price = line.match(/\(([\d\s]+)\s*зм\)/i);
+            return sum + (price ? Number(price[1].replace(/\s/g, '')) : 0);
+        }, 0);
+    }
+
     function resourceLines(recipe) {
         return String(recipe.resources || '')
             .split('\n')
@@ -248,6 +262,11 @@
 
     // Сохраняем отметки купленных материалов после изменения цен.
     const oldResourceLines = {
+        "garden_mole": {
+            "Шестерёнки тонкой подгонки (120 зм)": "Шестерёнки тонкой подгонки (75 зм)",
+            "Пружина из закалённой стали (50 зм)": "Пружина из закалённой стали (25 зм)",
+            "Линзы из кварца (80 зм)": "Линзы из кварца (50 зм)"
+        },
         "sticky_tar_mod": {
             "Деготь (25 зм)": "Дёготь (50 зм)"
         },
@@ -480,6 +499,19 @@
         progressData._bombModsV2 = true;
     }
 
+    // Сохраняем долю готовности крота после снижения стоимости.
+    if (!progressData._moleV2) {
+        const saved = progressData.garden_mole;
+        if (Array.isArray(saved)) {
+            const mole = findRecipe('garden_mole');
+            progressData.garden_mole = [190, 185].map((max, i) => {
+                const value = Math.max(0, Math.min(max, Number(saved[i]) || 0));
+                return Math.floor(mole.phases[i].max * value / max);
+            });
+        }
+        progressData._moleV2 = true;
+    }
+
     function progressOf(recipe) {
         const stored = progressData[recipe.id];
         const arr = new Array(recipe.phases.length).fill(0);
@@ -564,6 +596,7 @@
                             <span>${esc(line)}</span>
                         </label>`).join('')}
                     </div>
+                    <div class="res-total"><span>Итого за реагенты</span><strong>${resourceTotal(resLines)} зм</strong></div>
                 </div>
                 ${conds.length ? `
                 <div class="info-block" data-cond-block="${esc(recipe.id)}">
