@@ -223,6 +223,41 @@ iframe.active { display: block; }
   text-transform: uppercase;
 }
 
+.purse-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 4px;
+  background: var(--surface);
+  color: var(--text);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  font: bold 0.9rem var(--font-mono);
+}
+
+.purse-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.purse-bar button:hover { background: var(--accent-soft); }
+.purse-bar button:focus-visible { outline: 2px solid var(--accent-light); outline-offset: -2px; }
+
+@media (max-width: 480px) {
+  .purse-bar { font-size: 0.8rem; }
+  .purse-bar button { padding: 6px 5px; }
+  .purse-bar .coin-mark { width: 20px; height: 20px; }
+}
+
 /* Кошелёк: строки монет внутри модалки. Достоинство узнаётся по цвету
    металла, поэтому у каждой монеты свой токен темы. */
 .coin-list {

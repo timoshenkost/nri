@@ -36,11 +36,15 @@
               title="Восстановить всё" aria-label="Восстановить все хиты">❤</button>
     </div>
 
-    <button class="data-btn" id="purse-btn" type="button"
-            title="Кошелёк" aria-label="Монеты персонажа">💰</button>
-
     <button class="data-btn" id="backup-btn" type="button"
             title="Сохранение персонажа" aria-label="Экспорт и импорт данных">💾</button>
+  `;
+
+  const purseBar = document.createElement('div');
+  purseBar.className = 'purse-bar';
+  purseBar.innerHTML = `
+    <button id="purse-btn" type="button" title="Открыть кошелёк"
+            aria-label="Открыть кошелёк" aria-haspopup="dialog">💰</button>
   `;
 
   const content = document.createElement('div');
@@ -83,7 +87,7 @@
     </div>
   `;
 
-  document.body.append(nav, content, backup, purse);
+  document.body.append(nav, purseBar, content, backup, purse);
 
   /* --- Общие окна --------------------------------------------------
      Кошелёк и сохранение закрываются одинаково: крестиком, кликом мимо
@@ -283,7 +287,22 @@
     return rest === 0 ? `${gold} зм` : `${gold},${String(rest).padStart(2, '0')} зм`;
   }
 
+  const balanceButtons = COINS.map(coin => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.title = `${coin.name} монеты — добавить или потратить`;
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', () => promptCoin(coin.key));
+    purseBar.append(button);
+    return button;
+  });
+
   function updateMoneyUI() {
+    COINS.forEach((coin, i) => {
+      const button = balanceButtons[i];
+      button.innerHTML = `<b class="coin-mark coin-${coin.key}">${coin.short}</b> ${money[coin.key]}`;
+      button.setAttribute('aria-label', `${coin.name}: ${money[coin.key]}. Добавить или потратить`);
+    });
     purseTotalEl.innerHTML = `Всего: <b>${esc(totalLabel())}</b>`;
     coinListEl.innerHTML = COINS.map(coin => `
       <div class="coin-row ${money[coin.key] === 0 ? 'is-empty' : ''}">
@@ -311,10 +330,33 @@
   }
 
   function changeMoney(key, delta) {
-    const next = money[key] + delta;
-    // В минус кошелёк не уходит: это скорее опечатка, чем долг.
-    if (next < 0) return;
-    money[key] = next;
+    const next = { ...money };
+    next[key] += delta;
+    const index = COINS.findIndex(coin => coin.key === key);
+
+    // Занимаем у соседнего номинала. Если он тоже в минусе,
+    // продолжаем размен вплоть до платины.
+    for (let i = index; i > 0 && next[COINS[i].key] < 0; i--) {
+      const small = COINS[i];
+      const large = COINS[i - 1];
+      const rate = large.rate / small.rate;
+      const count = Math.ceil(-next[small.key] / rate);
+      next[large.key] -= count;
+      next[small.key] += count * rate;
+    }
+
+    // Если крупных монет не хватило, покрываем остаток мелочью.
+    for (let i = 0; i < COINS.length - 1 && next[COINS[i].key] < 0; i++) {
+      const large = COINS[i];
+      const small = COINS[i + 1];
+      next[small.key] += next[large.key] * (large.rate / small.rate);
+      next[large.key] = 0;
+    }
+    if (next.cp < 0) {
+      showNotice(`Недостаточно денег. Всего в кошельке: ${totalLabel()}`);
+      return;
+    }
+    Object.assign(money, next);
     commitMoney();
   }
 
@@ -333,12 +375,7 @@
           } },
         { label: 'Потратить', className: 'btn-cancel', onClick: v => {
             const n = positiveAmount(v);
-            if (!n) return;
-            if (n > money[key]) {
-              showNotice(`Не хватает: в кошельке ${money[key]} ${coin.short}`);
-              return;
-            }
-            changeMoney(key, -n);
+            if (n) changeMoney(key, -n);
           } },
         { label: 'Задать', className: 'btn-cancel', onClick: v => {
             const parsed = parseInt(v, 10);
