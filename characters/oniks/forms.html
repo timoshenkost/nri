@@ -138,9 +138,8 @@ function applyDruidBuffs(original) {
 
   const currentWisMod = parseInt(c.stats.wis.mod, 10);
   const druidAC = 13 + currentWisMod;
-  if (parseInt(c.ac, 10) < druidAC) {
-    c.ac = String(c.is_armor === true ? druidAC + 1 : druidAC);
-  }
+  const { bracers = 0, crown = 0 } = c.acBonuses || {};
+  c.ac = String(Math.max(parseInt(c.ac, 10), druidAC) + bracers + crown);
 
   const druidWisBonus = abilityMod(DRUID_STATS.wis);
   const baseConMod = parseInt(c.stats.con.mod, 10);

@@ -3,7 +3,8 @@ const initialForms = [
     name: "Механобык",
     size: "Большой",
     type: "Конструкт",
-    ac: "20",
+    ac: "17",
+    acBonuses: { bracers: 1, crown: 2 },
     initiative: "+1 (11)",
     speed: "40 футов",
     stats: {
@@ -43,7 +44,7 @@ const initialForms = [
     ac: "13",
     initiative: "+3 (13)",
     speed: "40 футов",
-    is_armor: true,
+    acBonuses: { bracers: 1 },
     stats: {
       str: { value: 18, mod: "+4", save: "+6" },
       dex: { value: 17, mod: "+3", save: "+5" },
@@ -112,7 +113,7 @@ const initialForms = [
     ac: "12",
     initiative: "+2 (12)",
     speed: "30 футов, Плавания 30 футов",
-    is_armor: true,
+    acBonuses: { crown: 1 },
     stats: {
       str: { value: 19, mod: "+4", save: "+4" },
       dex: { value: 14, mod: "+2", save: "+2" },
@@ -178,7 +179,7 @@ const initialForms = [
     ac: "13",
     initiative: "+1 (11)",
     speed: "60 футов",
-    is_armor: true,
+    acBonuses: { bracers: 1, crown: 1 },
     stats: {
       str: { value: 19, mod: "+4", save: "+4" },
       dex: { value: 13, mod: "+1", save: "+1" },
@@ -203,13 +204,46 @@ const initialForms = [
     ]
   },
   {
+    name: "Кетцалькоатль",
+    size: "Огромный",
+    type: "Зверь",
+    ac: "13",
+    acBonuses: { crown: 1 },
+    initiative: "+1 (11)",
+    speed: "10 футов, Полёта 80 футов",
+    stats: {
+      str: { value: 15, mod: "+2", save: "+2" },
+      dex: { value: 13, mod: "+1", save: "+1" },
+      con: { value: 13, mod: "+1", save: "+1" },
+      int: { value: 2, mod: "-4", save: "-4" },
+      wis: { value: 10, mod: "+0", save: "+0" },
+      cha: { value: 5, mod: "-3", save: "-3" }
+    },
+    skills: "Восприятие +2",
+    senses: "пассивное Восприятие 12",
+    languages: "нет",
+    cr: "2",
+    traits: [
+      {
+        name: "Пролёт",
+        desc: "Вылетая из зоны досягаемости противника, кетцалькоатль не провоцирует его атаку."
+      }
+    ],
+    actions: [
+      {
+        name: "Укус",
+        desc: "Бросок рукопашной атаки: +4, досягаемость 10 фт., одна цель. Попадание: 3к6 + 2 Колющего урона. Если перед попаданием кетцалькоатль спикировал к цели хотя бы на 30 футов, укус наносит дополнительно 3к6 Колющего урона."
+      }
+    ]
+  },
+  {
     name: "Гигантский паук",
     size: "Большой",
     type: "Зверь",
     ac: "14",
     initiative: "+3 (13)",
     speed: "30 футов, Лазания 30 футов",
-    is_armor: true,
+    acBonuses: { bracers: 1 },
     stats: {
       str: { value: 14, mod: "+2", save: "+2" },
       dex: { value: 16, mod: "+3", save: "+3" },
@@ -250,7 +284,7 @@ const initialForms = [
     ac: "11",
     initiative: "+1 (11)",
     speed: "60 футов",
-    is_armor: true,
+    acBonuses: { bracers: 1 },
     stats: {
       str: { value: 18, mod: "+4", save: "+4" },
       dex: { value: 12, mod: "+1", save: "+1" },
@@ -266,6 +300,66 @@ const initialForms = [
       {
         name: "Копыта",
         desc: "Бросок рукопашной атаки: +6, досягаемость 5 фт. Попадание: 2к4 + 4 Дробящего урона. Если цель Большого размера или меньше, а конь переместился как минимум на 20 футов по прямой к цели непосредственно перед попаданием, цель получает дополнительно 2к4 Дробящего урона и состояние Опрокинутый."
+      }
+    ]
+  },
+  {
+    name: "Человекообразная обезьяна",
+    size: "Средний",
+    type: "Зверь",
+    ac: "12",
+    initiative: "+2 (12)",
+    speed: "30 футов, Лазания 30 футов",
+    acBonuses: { bracers: 1 },
+    stats: {
+      str: { value: 16, mod: "+3", save: "+3" },
+      dex: { value: 14, mod: "+2", save: "+2" },
+      con: { value: 14, mod: "+2", save: "+2" },
+      int: { value: 6, mod: "-2", save: "-2" },
+      wis: { value: 12, mod: "+1", save: "+1" },
+      cha: { value: 7, mod: "-2", save: "-2" }
+    },
+    skills: "Атлетика +5, Восприятие +3",
+    senses: "пассивное Восприятие 13",
+    languages: "нет",
+    cr: "1/2",
+    actions: [
+      {
+        name: "Мультиатака",
+        desc: "Обезьяна дважды атакует Кулаком."
+      },
+      {
+        name: "Кулак",
+        desc: "Бросок рукопашной атаки: +5, досягаемость 5 фт. Попадание: 1к4 + 3 Дробящего урона."
+      },
+      {
+        name: "Камень (Перезарядка 6)",
+        desc: "Бросок дальнобойной атаки: +5, дистанция 25/50 фт. Попадание: 2к6 + 3 Дробящего урона."
+      }
+    ]
+  },
+  {
+    name: "Гигантская летучая мышь",
+    size: "Большой",
+    type: "Зверь",
+    ac: "13",
+    initiative: "+3 (13)",
+    speed: "10 футов, Полёта 60 футов",
+    stats: {
+      str: { value: 15, mod: "+2", save: "+2" },
+      dex: { value: 16, mod: "+3", save: "+3" },
+      con: { value: 11, mod: "+0", save: "+0" },
+      int: { value: 2, mod: "-4", save: "-4" },
+      wis: { value: 12, mod: "+1", save: "+1" },
+      cha: { value: 6, mod: "-2", save: "-2" }
+    },
+    senses: "пассивное Восприятие 11, Слепое зрение 120 футов",
+    languages: "нет",
+    cr: "1/4",
+    actions: [
+      {
+        name: "Укус",
+        desc: "Бросок рукопашной атаки: +5, досягаемость 5 фт. Попадание: 1к6 + 3 Колющего урона."
       }
     ]
   },
