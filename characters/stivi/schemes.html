@@ -188,6 +188,15 @@
             .phase-controls input[type="number"] { font-size: 16px; }
         }
 
+        .phase-actions { display: flex; flex: 1 1 180px; gap: 8px; }
+        .btn-crit {
+            background: var(--surface); color: var(--gold); border: 1px solid var(--gold);
+            padding: 8px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap;
+            font-family: inherit; font-size: .8rem; font-weight: bold;
+        }
+        .btn-crit[aria-pressed="true"] { background: var(--gold); color: var(--surface); }
+        .btn-crit:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
+
         .btn-add {
             flex: 1 1 100px; background: var(--accent); color: #fff; border: none;
             padding: 9px; border-radius: 4px; cursor: pointer; text-transform: uppercase;
@@ -411,6 +420,7 @@
     /* Значения полей ввода живут отдельно от разметки, иначе перерисовка
        сбрасывала бы введённое число обратно на 10. */
     const inputValues = {};
+    const criticalChecks = new Set();
     const list = document.getElementById('recipe-list');
     let applyFilter = () => {};
 
@@ -537,12 +547,15 @@
         const delta = parseInt(amount, 10) || 0;
         if (delta === 0) return;
 
-        current[phaseIndex] = Math.max(0, Math.min(current[phaseIndex] + delta, max));
+        const previous = current[phaseIndex];
+        current[phaseIndex] = Math.max(0, Math.min(previous + delta, max));
+        const applied = current[phaseIndex] - previous;
         progressData[recipeId] = current;
         Store.set(STORAGE_KEY, progressData);
 
         render();
-        showNotice(delta > 0 ? `Добавлено ${delta} очков работы` : `Снято ${-delta} очков работы`);
+        showNotice(applied > 0 ? `Добавлено ${applied} очков работы`
+            : applied < 0 ? `Снято ${-applied} очков работы` : 'Прогресс не изменился');
     }
 
     function renderRecipe(recipe) {
@@ -635,7 +648,7 @@
                     return `
                     <div class="phase-card"
                          data-recipe="${esc(recipe.id)}" data-phase="${idx}"
-                         data-dc="${esc(phase.check)}" data-max="${phase.max}">
+                         data-dc="${esc(phase.check)}" data-max="${phase.max}" data-current="${current}">
                         <div class="phase-header">
                             <div>
                                 <div class="phase-name">${esc(phase.label)}</div>
@@ -663,7 +676,12 @@
                                        value="${esc(hoursVal)}" min="1"
                                        aria-label="Отработано часов">
                             </label>
-                            <button class="btn-add" type="button" data-craft>Записать</button>
+                            <div class="phase-actions">
+                                <button class="btn-crit" type="button" data-crit
+                                        aria-pressed="${criticalChecks.has(checkId)}"
+                                        title="Критический успех удваивает прирост за этот бросок">Крит ×2</button>
+                                <button class="btn-add" type="button" data-craft>Записать</button>
+                            </div>
                         </div>
 
                         <div class="phase-preview">
@@ -749,7 +767,7 @@
         list.querySelectorAll('[data-cond-block]').forEach(refreshConditionCount);
     }
 
-    /* Прогресс этапа = (результат проверки − сложность) × часы.
+    /* Прогресс этапа = (результат проверки − сложность) × часы × множитель крита.
        Провал (проверка не превысила СЛ) прогресса не даёт. */
     function readPhaseForm(card) {
         const dc = Number(card.dataset.dc) || 0;
@@ -761,25 +779,29 @@
         const hasCheck = Number.isFinite(check);
         const validHours = Number.isFinite(hours) && hours > 0;
         const margin = hasCheck ? check - dc : 0;
-        const gain = hasCheck && validHours && margin > 0 ? margin * hours : 0;
+        const critical = card.querySelector('[data-crit]').getAttribute('aria-pressed') === 'true';
+        const gain = validHours ? Math.max(0, margin) * hours * (critical ? 2 : 1) : 0;
 
-        return { dc, check, hours, hasCheck, validHours, margin, gain };
+        return { dc, check, hours, hasCheck, validHours, margin, gain, critical };
     }
 
     function refreshPreview(card) {
         const out = card.querySelector('[data-preview]');
         const f = readPhaseForm(card);
 
+        const factor = f.critical ? ' × 2' : '';
         card.classList.toggle('is-failed', f.hasCheck && f.margin <= 0);
 
         if (!f.hasCheck) {
-            out.textContent = `Введите результат проверки — прибавится (проверка − ${f.dc}) × часы`;
+            out.textContent = `Введите результат проверки — прибавится (проверка − ${f.dc}) × часы${factor}`;
         } else if (f.margin <= 0) {
             out.textContent = `${f.check} против СЛ ${f.dc} — провал, прогресса нет`;
         } else if (!f.validHours) {
-            out.textContent = `${f.check} − ${f.dc} = ${f.margin} за час. Укажите часы`;
+            out.textContent = `(${f.check} − ${f.dc})${factor} = ${f.margin * (f.critical ? 2 : 1)} за час. Укажите часы`;
         } else {
-            out.textContent = `(${f.check} − ${f.dc}) × ${f.hours} ч = +${f.gain}`;
+            const remaining = Number(card.dataset.max) - Number(card.dataset.current);
+            out.textContent = `(${f.check} − ${f.dc}) × ${f.hours} ч${factor} = +${f.gain}`
+                + (f.gain > remaining ? `. Зачтётся +${remaining}` : '');
         }
     }
 
@@ -806,6 +828,17 @@
             return;
         }
 
+        const critBtn = e.target.closest('[data-crit]');
+        if (critBtn) {
+            const card = critBtn.closest('.phase-card');
+            const id = card.querySelector('[data-field="check"]').id;
+            if (criticalChecks.has(id)) criticalChecks.delete(id);
+            else criticalChecks.add(id);
+            critBtn.setAttribute('aria-pressed', String(criticalChecks.has(id)));
+            refreshPreview(card);
+            return;
+        }
+
         const craftBtn = e.target.closest('[data-craft]');
         if (craftBtn) {
             const card = craftBtn.closest('.phase-card');
@@ -816,7 +849,9 @@
             if (!f.validHours) { showNotice('Укажите количество часов'); return; }
 
             // Бросок израсходован — очищаем поле проверки, часы оставляем.
-            delete inputValues[card.querySelector('[data-field="check"]').id];
+            const checkId = card.querySelector('[data-field="check"]').id;
+            delete inputValues[checkId];
+            criticalChecks.delete(checkId);
 
             updatePhaseProgress(card.dataset.recipe, Number(card.dataset.phase),
                                 f.gain, Number(card.dataset.max));
@@ -860,6 +895,7 @@
                 text: `Весь прогресс работы над «${recipe ? recipe.name : id}» будет безвозвратно удалён.`,
                 confirmText: 'Сбросить',
                 onConfirm: () => {
+                    recipe.phases.forEach((_, idx) => criticalChecks.delete(`check-${id}-${idx}`));
                     delete progressData[id];
                     Store.set(STORAGE_KEY, progressData);
                     // Отметки условий — тоже проделанная работа, снимаем их же.
