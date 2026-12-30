@@ -4,22 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
-<title>Лунные руны</title>
+<title>Репертуар</title>
 
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="../common/common.css">
-<link rel="stylesheet" href="../common/spellbook.css">
+<link rel="stylesheet" href="../../common/common.css">
+<link rel="stylesheet" href="../../common/spellbook.css">
 
 <script src="character.js"></script>
-<script src="../common/common.js"></script>
-<script src="../common/spells.js"></script>
+<script src="../../common/common.js"></script>
+<script src="../../common/spells.js"></script>
 <script src="spells.js"></script>
-<script src="../common/spellbook.js"></script>
+<script src="../../common/spellbook.js"></script>
 </head>
 <body>
 
 <header>
-  <h1>🌙 Лунные руны</h1>
+  <h1>🎵 Репертуар</h1>
 </header>
 
 <section class="resources-wrapper">
@@ -35,14 +35,12 @@
 
 <main>
   <input id="search" class="search-input" type="search"
-         placeholder="Поиск плетения…"
+         placeholder="Поиск номера…"
          aria-label="Поиск по заклинаниям">
 
-  <div class="section-header">Подготовленные</div>
+  <!-- Второго списка нет: Барди не подготавливает заклинания, её набор
+       фиксирован, поэтому делить книгу надвое не на что. -->
   <div id="prepared-list"></div>
-
-  <div class="section-header">Общий список</div>
-  <div id="available-list"></div>
 
   <p class="search-empty" hidden>Ничего не найдено.</p>
 </main>
