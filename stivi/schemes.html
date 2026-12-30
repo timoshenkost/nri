@@ -246,9 +246,97 @@
             .filter(Boolean);
     }
 
+    // Сохраняем отметки купленных материалов после изменения цен.
+    const oldResourceLines = {
+        "sticky_tar_mod": {
+            "Деготь (25 зм)": "Дёготь (50 зм)"
+        },
+        "shaped_charge_mod": {
+            "Укрепленные переборки(5 зм)": "Укреплённые переборки (25 зм)",
+            "Маический порошок (20 зм)": "Магический порошок (25 зм)"
+        },
+        "flashbang_mod": {
+            "Порошок магния (20 зм)": "Порошок магния (25 зм)",
+            "Соли серебра (30 зм)": "Соли серебра (50 зм)"
+        },
+        "impact_detonator_mod": {
+            "Набор чувствительных пружин (50 зм)": "Набор чувствительных пружин (75 зм)"
+        },
+        "static_echo": {
+            "Моток медной проволоки (200 зм)": "Моток медной проволоки (100 зм)"
+        },
+        "silver_engrav": {
+            "Серебро (50 зм)": "Серебро (30 зм)"
+        },
+        "armored_homunculus": {
+            "Медь (50 зм)": "Медь (100 зм)"
+        },
+        "tactical_pancake_launcher": {
+            "Медная сковородка (15 зм)": "Медная сковородка (25 зм)",
+            "Пружинный дозатор (35 зм)": "Пружинный дозатор (75 зм)",
+            "Алхимический уголёк (60 зм)": "Алхимический уголёк (100 зм)"
+        },
+        "clockwork_dinner_double": {
+            "Часовой блок (30 зм)": "Часовой блок (40 зм)"
+        },
+        "gardeners_surprise": {
+            "Пружинный блок (100 зм)": "Пружинный блок (50 зм)",
+            "Пружинный блок (75 зм)": "Пружинный блок (50 зм)",
+            "Сухие смеси (50 зм)": "Сухие смеси (25 зм)",
+            "Деревянный маскировочный короб (30 зм)": "Деревянный маскировочный короб (25 зм)"
+        },
+        "phonograph": {
+            "Простой вращающий механизм (5 зм)": "Простой вращающий механизм (20 зм)",
+            "Простой вращающий механизм (30 зм)": "Простой вращающий механизм (20 зм)"
+        },
+        "moon_sickle": {
+            "Рог оленя (20 зм)": "Рог оленя (50 зм)"
+        },
+        "transmuting_tool": {
+            "3 вида ремесленных инструмента (30 зм)": "3 вида ремесленных инструментов (50 зм)",
+            "Трансмутационный порошок(20 зм)": "Трансмутационный порошок (50 зм)"
+        },
+        "poison_sheath": {
+            "Механизм (25 зм)": "Механизм (75 зм)"
+        },
+        "discharge_module": {
+            "Моток золотой проволоки (100 зм)": "Моток золотой проволоки (75 зм)",
+            "Пластинки латуни (100 зм)": "Пластинки латуни (50 зм)"
+        },
+        "quiet_step_grease": {
+            "Масло/жир (10 зм)": "Масло/жир (5 зм)",
+            "Порошок из чешуи змеи (20 зм)": "Порошок из чешуи змеи (15 зм)",
+            "Флакон с основой (20 зм)": "Флакон с основой (10 зм)"
+        },
+        "homemade_bomb": {
+            "Горючая смесь (100 зм)": "Горючая смесь (90 зм)",
+            "Фитиль (1 зм)": "Фитиль (5 зм)"
+        },
+        "necrotic_boil": {
+            "Редкие травы (100 зм)": "Редкие травы (45 зм)",
+            "Флакон (1 зм)": "Флакон (5 зм)"
+        },
+        "false_life_potion": {
+            "Лечебные травы (75 зм) — на 3 зелья": "Лечебные травы (25 зм) — на 1 зелье, закупка на 3 за 75 зм",
+            "Алхимические реагенты (25 зм)": "Алхимические реагенты (20 зм)",
+            "Флакон (1 зм)": "Флакон (5 зм)"
+        }
+    };
+
     function haveSet(recipeId) {
         const stored = resourceData[recipeId];
-        return new Set(Array.isArray(stored) ? stored : []);
+        const set = new Set(Array.isArray(stored) ? stored : []);
+        // Раньше материалы механизмов сохранялись без цены.
+        if (set.size) {
+            for (const [before, after] of Object.entries(oldResourceLines[recipeId] || {})) {
+                if (set.delete(before)) set.add(after);
+            }
+            for (const line of resourceLines(findRecipe(recipeId))) {
+                const name = line.replace(/ \(\d+ зм\)$/, '');
+                if (name !== line && set.delete(name)) set.add(line);
+            }
+        }
+        return set;
     }
 
     function toggleResource(recipeId, line, checked) {
@@ -315,11 +403,96 @@
         return null;
     }
 
+
+    // Пересчитываем старые шкалы один раз. Версия сохранится вместе со следующей правкой.
+    if (!progressData._equipmentV2) {
+        const previous = {
+            moon_sickle: [[0, 500], [1, 100]],
+            transmuting_tool: [[0, 150], [0, 150]],
+            illusion_harmonica: [[0, 75], [1, 75]],
+            poison_sheath: [[1, 50], [0, 150]]
+        };
+        for (const [id, scales] of Object.entries(previous)) {
+            const saved = progressData[id];
+            if (!Array.isArray(saved)) continue;
+            const recipe = findRecipe(id);
+            if (!recipe) continue;
+            progressData[id] = scales.map(([index, max], i) => {
+                const points = Math.max(0, Math.min(max, Number(saved[index]) || 0));
+                return Math.floor(points * recipe.phases[i].max / max);
+            });
+        }
+        progressData._equipmentV2 = true;
+    }
+
+    // Сохраняем долю готовности мортиры при переходе со 115/110 на 75/75.
+    if (!progressData._mortarV2) {
+        const saved = progressData.gardeners_surprise;
+        if (Array.isArray(saved)) {
+            progressData.gardeners_surprise = [115, 110].map((max, i) =>
+                Math.floor(75 * Math.min(max, Math.max(0, Number(saved[i]) || 0)) / max));
+        }
+        progressData._mortarV2 = true;
+    }
+
+    // Сохраняем долю выполнения каждой шкалы. У кузнеца объединяем обе ручные работы.
+    if (!progressData._upgradesV2) {
+        const previousWork = {
+            smith_homunculus: [[[2], 100], [[0, 1], 300]],
+            static_echo: [[[0], 150], [[1], 50]],
+            silver_engrav: [[[0], 50], [[0], 50]],
+            magic_layer: [[[0], 50], [[0], 50]]
+        };
+        for (const [id, scales] of Object.entries(previousWork)) {
+            const saved = progressData[id];
+            if (!Array.isArray(saved)) continue;
+            const recipe = findRecipe(id);
+            if (!recipe) continue;
+            progressData[id] = scales.map(([indices, max], i) => {
+                const sum = indices.reduce((n, idx) => n + (Number(saved[idx]) || 0), 0);
+                return Math.floor(recipe.phases[i].max * Math.max(0, Math.min(sum, max)) / max);
+            });
+        }
+        progressData._upgradesV2 = true;
+    }
+
+    // Сохраняем долю готовности модификаций. Одну старую шкалу переносим на обе новые.
+    if (!progressData._bombModsV2) {
+        const oldLimits = {
+            frag_mod: [100],
+            sticky_tar_mod: [100],
+            shaped_charge_mod: [50, 50],
+            flashbang_mod: [100, 100],
+            impact_detonator_mod: [50, 150]
+        };
+        for (const [id, limits] of Object.entries(oldLimits)) {
+            const saved = progressData[id];
+            if (!Array.isArray(saved)) continue;
+            const recipe = findRecipe(id);
+            if (!recipe) continue;
+            progressData[id] = recipe.phases.map((phase, i) => {
+                const index = limits.length === 1 ? 0 : i;
+                const max = limits[index];
+                const value = Math.max(0, Math.min(max, Number(saved[index]) || 0));
+                return Math.floor(phase.max * value / max);
+            });
+        }
+        progressData._bombModsV2 = true;
+    }
+
     function progressOf(recipe) {
         const stored = progressData[recipe.id];
         const arr = new Array(recipe.phases.length).fill(0);
         if (Array.isArray(stored)) {
-            stored.forEach((v, i) => { if (i < arr.length) arr[i] = Number(v) || 0; });
+            // У некоторых схем раньше была одна шкала. Сохраняем долю готовности на обеих.
+            const oldMax = { smoke_bomb: 50, homemade_bomb: 200, alchemy_bandolier: 50, phonograph: 100 }[recipe.id];
+            if (oldMax && stored.length === 1 && arr.length === 2) {
+                const ratio = Math.min(1, Math.max(0, Number(stored[0]) || 0) / oldMax);
+                return recipe.phases.map(p => Math.floor(p.max * ratio));
+            }
+            recipe.phases.forEach((p, i) => {
+                arr[i] = Math.min(p.max, Math.max(0, Number(stored[i]) || 0));
+            });
         }
         return arr;
     }
@@ -351,7 +524,7 @@
         const resHave = haveSet(recipe.id);
         const conds = conditionsOf(recipe);
 
-        const haystack = [recipe.name, recipe.type, recipe.effect, recipe.resources,
+        const haystack = [recipe.name, recipe.type, recipe.tag, recipe.effect, recipe.resources,
                           conds.map(c => c.text).join(" ")]
             .join(" ").toLowerCase();
 
@@ -361,16 +534,16 @@
             <summary>
                 <div class="header-row">
                     <div>
-                        <span class="recipe-title">${esc(recipe.name)}</span>
+                        <span class="recipe-title">${recipe.tag === 'Коллаборация' ? `<span class="recipe-collab" role="img" aria-label="Коллаборация" title="Коллаборация">⚒️</span> ` : ''}${esc(recipe.name)}</span>
                         <span class="recipe-type">${esc(recipe.type)}</span>
                     </div>
-                    ${isComplete
+                    ${!totalMax ? '' : isComplete
                         ? `<div class="stamp">Готово</div>`
                         : `<div class="total-status">${totalCurrent} / ${totalMax}</div>`}
                 </div>
-                <div class="progress-container">
+                ${totalMax ? `<div class="progress-container">
                     <div class="progress-fill" style="width: ${totalPercent}%"></div>
-                </div>
+                </div>` : ''}
             </summary>
 
             <div class="recipe-content">
@@ -417,7 +590,7 @@
                     </div>
                 </div>` : ''}
 
-                <div class="section-header" style="margin: 15px 0; font-size: 0.65rem;">Этапы производства</div>
+                ${recipe.phases.length ? `<div class="section-header" style="margin: 15px 0; font-size: 0.65rem;">Этапы производства</div>` : ''}
 
                 ${recipe.phases.map((phase, idx) => {
                     const current = pData[idx];
@@ -468,11 +641,11 @@
                     `;
                 }).join('')}
 
-                <div class="recipe-footer">
+                ${recipe.phases.length || conds.length ? `<div class="recipe-footer">
                     <button class="btn-reset-recipe" type="button" data-reset="${esc(recipe.id)}">
                         🗑 Сбросить чертеж
                     </button>
-                </div>
+                </div>` : ''}
             </div>
         </details>
         `;
